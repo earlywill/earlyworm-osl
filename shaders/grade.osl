@@ -1,0 +1,100 @@
+#include "stdosl.h"
+
+//========================================
+// Grade node from Nuke.
+// 
+//A = mult * (gain-lift)/(whitepoint - blackpoint)
+//B = offset + lift - A * blackpoint
+//C = pow (A * input + B, 1/gamma);
+// 
+// =======================================
+
+color cpow ( color x, color c)
+{
+	float r = pow (x[0], c[0]);
+	float g = pow (x[1], c[1]);
+	float b = pow (x[2], c[2]);
+	return color (r,g,b);
+}
+
+shader grade
+[[
+    int rfm_nodeid = 41,
+    string rfm_classification = "rendernode/RenderMan/pattern",
+    string help = "Grade node from Nuke."
+]]
+(
+	color inputRGB = 0,
+	color blackpoint = 0
+	[[ 
+		string help = "Black Point"
+	]],
+	color whitepoint = 1
+	[[ 
+		string help = "White Point",
+		float min = 0,
+		float max = 1 	
+	]],
+	color lift = 0
+	[[ 
+		string help = "Lift",
+		float min = 0,
+		float max = 1 	
+	]],
+	color gain = 1
+	[[ 
+		string help = "Gain",
+		float min = 0,
+		float max = 1 	
+	]],
+	color mult = 1
+	[[ 
+		string help = "Mult",
+		float min = 0,
+		float max = 1 	
+	]],
+	color offset = 0
+	[[ 
+		string help = "Offset",
+		float min = 0,
+		float max = 1 	
+	]],
+	color gamma = 1
+	[[ 
+		string help = "Gamma",
+		float min = 0,
+		float max = 1 	
+	]],
+	int clampBlack = 1
+	[[
+        string widget = "checkBox",
+        string label = "Clamp Black",
+		string help = "Clamp the outputted black values to 0."
+	]],
+	int clampWhite = 1
+	[[
+        string widget = "checkBox",
+        string label = "Clamp White",
+		string help = "Clamp the outputted white values to 1."
+	]],
+		
+	output color resultRGB = 0
+	
+)
+{
+    color A = mult * (gain-lift)/(whitepoint - blackpoint);
+    color B = offset + lift - A * blackpoint;
+    //color C = pow (A * inputRGB + B, 1/gamma);
+    color C = cpow (A * inputRGB + B, 1/gamma);
+    resultRGB = C;
+    if (clampBlack == 1)
+    {
+        resultRGB = max(color(0), resultRGB);		
+    }
+    if (clampWhite == 1)
+    {
+        resultRGB = min(color(1), resultRGB);
+    }
+		
+    
+}

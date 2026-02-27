@@ -1,0 +1,75 @@
+// decode from sRGB luma to linear light
+float sRGB_decode_f(float F)
+{
+	float lin;
+	if(F <= 0.03928)
+		lin = F/12.92;
+	else
+		lin = pow((F+0.055)/1.055, 2.4);
+	return lin;
+}
+
+// encode from linear light to sRGB luma
+float sRGB_encode_f(float F)
+{
+	float lin;
+	if(F <= 0.00304)
+		lin = F*12.92;
+	else
+		lin = (1.055 * pow(F, (1.0/2.4)) - 0.055);
+	return lin;
+}
+
+
+shader linearize
+[[
+    int rfm_nodeid = 2054,
+    string rfm_classification = "rendernode/RenderMan/pattern",
+    string help = "Simple 1D colour and float adjustment."
+]]
+(
+    int Which = 0
+    [[ 
+        string widget = "mapper",
+        string options = "linear to srgb:0|srgb to linear:1"
+    ]],
+    color inputRGB = 0
+        [[ 
+		string help = "Input Colour. The colour to be linearized.",
+		float min = 0,
+		float max = 1
+	]],
+    float inputF = 0
+    [[ 
+		string help = "Input Float. Allows you to linearize float values.",
+		float min = 0,
+		float max = 1
+	]],
+    output color resultRGB = 0
+    [[
+        string widget = "null"
+    ]],
+    output float resultF = 0
+    [[
+        string widget = "null"
+    ]]
+    
+)
+{
+    if (Which == 0)
+    {
+        resultRGB[0] = sRGB_decode_f(inputRGB[0]);
+        resultRGB[1] = sRGB_decode_f(inputRGB[1]);
+        resultRGB[2] = sRGB_decode_f(inputRGB[2]);
+        resultF = sRGB_decode_f(inputF);
+    }
+    else
+    {
+        resultRGB[0] = sRGB_encode_f(inputRGB[0]);
+        resultRGB[1] = sRGB_encode_f(inputRGB[1]);
+        resultRGB[2] = sRGB_encode_f(inputRGB[2]);
+        resultF = sRGB_encode_f(inputF);
+    }
+    
+
+}

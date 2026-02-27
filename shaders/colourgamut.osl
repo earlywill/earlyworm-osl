@@ -1,0 +1,60 @@
+// does gamut conversions into ACEScg
+
+shader colourgamut
+(
+    color inputRGB = 0,
+    int conversion = 0
+    [[
+            string label = "Source Gamut",
+            string widget = "mapper",
+            string options = "sRGB/Rec709:0|ACES-AP0:1|AlexaWideGamut4:2|DavinciWideGamut:3|RedWideGamut:4|SonyGamut3:5",
+            string help = "Convert from this gamut into ACEScg (AP1) as Destination Gamut.",
+            int connectable = 0
+    ]],
+    output color resultRGB = 0
+    [[
+        string widget = "null"
+    ]],
+    
+)
+{
+ 
+    // Using the following as source. https://www.colour-science.org:8010/apps/rgb_colourspace_transformation_matrix
+    // With Bradford as the Chromatic Adaption Transform
+
+    matrix m;
+
+    if (conversion == 0)
+    {
+        m = transpose(matrix(0.613132422390542,  0.339538015799666, 0.047416696048268, 0., 0.070124380833917, 0.916394011313573, 0.013451523958235, 0., 0.020587657528185, 0.109574571610682,  0.869785404035327, 0., 0., 0., 0., 1.));
+    }
+    else if (conversion == 1)
+    {
+        m = transpose(matrix(1.451439316071658, -0.236510746889360, -0.214928569308364, 0., -0.076553773314263,  1.176229699811789, -0.099675926450360, 0., 0.008316148424961, -0.006032449790909,  0.997716301412982, 0., 0., 0., 0., 1.));
+    }
+    else if (conversion == 2)
+    {
+        m = transpose(matrix(1.090227041180420, -0.030918417887125, -0.059308623293295, 0., -0.055779862390572,  1.171289918195157, -0.115510055804586, 0., 0.005437679486258, -0.001619258445767,  0.996181578959509, 0., 0., 0., 0., 1.));
+    }
+    else if (conversion == 3)
+    {
+        m = transpose(matrix(1.100915380641434,  0.004904023598443, -0.105819404239878, 0., -0.023181021749500,  1.304576315580007, -0.281395293830507, 0., -0.085087148887691, -0.127763923040925,  1.212851071928616, 0., 0., 0., 0., 1.));
+    }
+    else if (conversion == 4)
+    {
+        m = transpose(matrix(1.149837235153555, -0.067969863524722, -0.081868971271051, 0., -0.025489321486094,  1.304554819570803, -0.279064881987645, 0., -0.067203250841307, -0.319736753811747,  1.386940224023778, 0., 0., 0., 0., 1.));
+    }
+    else if (conversion == 5)
+    {
+        m = transpose(matrix(1.090073429617555, -0.035239328197588, -0.054834101349403, 0., -0.030552377842654,  1.180251446130738, -0.149699068319283, 0., -0.003448490251435,  0.002556606019587,  1.000891884268940, 0., 0., 0., 0., 1.));
+    }
+    else
+    {
+        m = transpose(matrix(1.000000000000000,  0.000000000000000,  0.000000000000000, 0., -0.000000000000000,  1.000000000000000,  0.000000000000000, 0., -0.000000000000000, -0.000000000000000,  1.000000000000000, 0., 0., 0., 0., 1.));
+    }
+
+    vector resultVector = transform(m, inputRGB);
+
+    resultRGB = color(resultVector);
+    
+}

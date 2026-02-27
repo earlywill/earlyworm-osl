@@ -1,0 +1,41 @@
+// This creates velocity outputs which work better in Nuke
+// for doing post processed motion blur.
+
+shader postvelocity
+(
+ 
+	//point inputP = 0 [[ int lockgeom=0 ]],
+	
+	// coordinates systems to work with
+	string commonRaster = "raster",
+    
+    // primvars to work with
+    string velocityBuiltin = "dPcameradtime",
+
+    // offset shutter
+    float shutterOffset = -0.5,
+	
+	// output transformed (V)ector.
+	output color resultV = 0,
+    output color resultOV = 0,
+ 
+)
+{
+
+    // Velocity
+    vector getcameradisplacetime = 0;
+    vector getdisplacetime = 0;
+    getattribute("builtin", "dPcameradtime", getcameradisplacetime);
+    getattribute("builtin", "dPdtime", getdisplacetime);
+   
+    point rasterP = transform("raster", P);
+    point rasterPcameradtime = transform("raster", P+getcameradisplacetime);
+    point rasterPdtime = transform("raster", P+getdisplacetime);
+    vector cameraDisplace = (rasterPcameradtime-rasterP) + shutterOffset;
+    vector objectDisplace = (rasterPdtime-rasterP) + shutterOffset;
+
+    resultV = color(1-cameraDisplace[0], cameraDisplace[1], cameraDisplace[2]);
+    resultOV = color(1-objectDisplace[0], objectDisplace[1], objectDisplace[2]);
+	
+   
+}

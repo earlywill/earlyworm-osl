@@ -1,0 +1,7 @@
+shader blackbody(
+float inputF = 6500,
+output color resultRGB = 0
+)
+{
+    resultRGB = blackbody(inputF);
+}

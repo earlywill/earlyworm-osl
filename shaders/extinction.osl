@@ -1,0 +1,12 @@
+shader extinction(
+	color albedo = 0.5,
+	color extinction = 1,
+	float dist = 0 [[ float min = 0, float softmax = 100 ]],
+	output color resultRGB = 0)
+{
+	color c = 0;
+	c[0] = exp(-extinction[0] * dist * (1-albedo[0]));
+	c[1] = exp(-extinction[1] * dist * (1-albedo[1]));
+	c[2] = exp(-extinction[2] * dist * (1-albedo[2]));
+	resultRGB = c;
+}

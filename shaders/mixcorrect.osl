@@ -1,0 +1,36 @@
+//========================================
+// Mix Colours using a different method.
+// 
+// 
+// 
+// =======================================
+
+color cmix(color col1, color col2, float value)
+{
+ 	color temp = col1 * col1;
+    color temp2 = col2 * col2;
+    return sqrt(mix(temp, temp2, value));
+}
+
+shader mixcorrect[[
+    int rfm_nodeid = 2028,
+    string rfm_classification = "rendernode/RenderMan/pattern",
+    string help = "Mix Correct"
+]]
+(
+    float MixAmount = 1
+    [[ 
+		string help = "Mix Amount",
+		float min = 0,
+		float max = 1 	
+	]],
+    color inputFirstRGB = color (0.0),
+    color inputSecondRGB = color (1.0),
+    output color resultRGB = 0
+)
+{
+
+    resultRGB = cmix (inputFirstRGB, inputSecondRGB, MixAmount);
+
+
+}

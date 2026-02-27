@@ -1,0 +1,7 @@
+shader luminance(
+color inputRGB = 0,
+output float resultF = 0
+)
+{
+    resultF = luminance(inputRGB);
+}

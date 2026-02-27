@@ -1,0 +1,87 @@
+float returnmask (float x, float sr, float er)
+{
+    // don't accept values outside "left" udim range
+    if (sr < 1000 || er > 2000)
+    {
+        return 0;
+    } else {
+    if (x >= sr && x <= er)
+        return 1;
+    else
+        return 0;
+    }
+}
+
+float returnudim (float s, float t)
+{
+    float u = floor(s);
+    float v = floor(t);
+
+    int uInt = int(u);
+    int vInt = int(v);
+    
+    return 1001 + 10 * abs(vInt) + abs(uInt);
+}
+
+shader udimMask(
+int startRangeA = 1001,
+int endRangeA = 1001,
+int startRangeB = 0,
+int endRangeB = 0,
+int startRangeC = 0,
+int endRangeC = 0,
+string primvarName = "udim"
+    [[
+		string help="name of primvar to lookup udim value"
+	]],
+
+
+int readFrom = 1
+    [[
+		string help="where to read udim from. ",
+		string widget="mapper", 
+		string options="primvar:0|uv:1",
+	]],
+int mode = 0,
+
+output color resultRGB = 0,
+output float resultR = 0,
+output float resultG = 0,
+output float resultB = 0
+)
+{
+    float myudim;
+
+    if (readFrom == 0)
+    {
+        getattribute("primvar", "udim", myudim);
+    }
+    else if (readFrom == 1)
+    {
+        float s, t;
+        getattribute("primvar", "s", s);
+        getattribute("primvar", "t", t);
+        myudim = returnudim (s,tt);
+    }       
+            
+    
+    float r,g,b;
+    
+    r = returnmask(myudim, startRangeA, endRangeA);
+    g = returnmask(myudim, startRangeB, endRangeB);
+    b = returnmask(myudim, startRangeC, endRangeC);
+
+    if (mode == 0) // pack each range seperately
+        resultRGB = color (r,g,b);
+    else if (mode == 1) // combine ranges into one
+        resultRGB = color (max(r,max(g,b)));
+    else if (mode == 2) // just return the udim value
+        resultRGB = color (myudim);
+
+    // split individual channels
+    resultR = r;
+    resultG = g;
+    resultB = b;
+    
+
+}

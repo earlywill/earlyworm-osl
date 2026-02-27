@@ -1,0 +1,45 @@
+#include "stdosl.h"
+ 
+shader haircolor
+[[
+    int rfm_nodeid = 10,
+    string rfm_classification = "rendernode/RenderMan/pattern",
+    string help = "Utility for outputting physical hair colour."
+]]
+(
+    int Active = 1
+	[[
+        string widget = "checkBox",
+        string label = "Active",
+		string help = "Turn off to pass DyeColor straight through."
+	]],
+    color DyeColour = 1,
+    float Lightness = 0.1
+	[[ 
+		string help = "Melanin (lightness) Amount",
+		float min = 0,
+		float max = 1 	
+	]],
+	float Redness = 0.0
+	[[ 
+		string help = "Mix between Eumelanin (0.0) and Pheomelanin (1.0), adds redness",
+		float min = 0,
+		float max = 1 	
+	]],
+    output color resultRGB = 0,
+	output color resultRGBsqrt = 0)
+{
+    if (Active < 1)
+    {
+        resultRGB = DyeColour;
+		resultRGBsqrt = resultRGB;
+    }
+    else
+    {
+        float w = max( pow(Lightness, 2.0) * 33.0, 0.02);
+		vector ww = mix (vector (0.419, 0.697, 1.37), vector (0.187, 0.4, 1.05), Redness);
+		resultRGB = exp(w * -ww) * DyeColour;
+		resultRGBsqrt = resultRGB * resultRGB;
+
+    }
+}

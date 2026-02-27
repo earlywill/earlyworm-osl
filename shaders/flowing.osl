@@ -1,0 +1,61 @@
+// flowing textures
+// distorts texture coordinates to produce a flowing effect.
+
+float frac ( float x ) 
+{
+	return x - floor(x);	
+}
+
+shader flowing (
+	string inputTextureA = ""
+	[[ string label = "Input Texture A",
+	string help = "Input Texture A. This is the map you wish to distort. The pattern will mix between Input Texture A and Input Texture B.",
+	string widget = "filename" ]],
+	string inputTextureB = ""
+	[[ string label = "Input Texture B",
+	string help = "Input Texture B. This is the second map you wish to distort. THe pattern will mix between Input Texture A and Input Texture B. This can be the same as Input Texture A.",
+	string widget = "filename" ]],
+	color inputFlowTex = 0
+	[[ string label = "Input Flow",
+	string help = "Input Flow Map. This controls the direction of the flow, uses signed map (-1 to 1 range). Expected in tangent space."]],
+	float intime = 0
+	[[ string label = "Input Time",
+	string help = "Input Time. Set this as an expression like 'frame * 0.01'."]],
+	float speed = 0.1
+	[[ string label = "Speed",
+	string help = "Speed. How fast the effect appears."]],
+	float s = 0 [[
+	string widget = "null",
+	int lockgeom = 0
+	]],
+	float t = 0 [[
+	string widget = "null",
+	int lockgeom = 0
+	]],
+
+	output color resultRGB = 1,
+	output color resultFlow = 0,
+)
+{
+
+	color flowval = inputFlowTex;
+	// create two time loops, one out of phase
+	float dif1 = frac (intime * 0.25 + 0.5);
+	float dif2 = frac (intime * 0.25);
+	
+	// offset mix value from time
+	float mixval = abs((0.5 - dif1)/0.5);
+	
+	// modify/distort texture coordinates based on inputflow and time offsets
+	vector stvalue = vector (s, t, 0);
+	vector texCoords1 = stvalue - flowval * dif1;
+	vector texCoords2 = stvalue - flowval * dif2;
+	
+	// read texture with distorted texture coordinates
+	color col1 = texture(inputTextureA, texCoords1[0],texCoords1[1]);
+	color col2 = texture(inputTextureB, texCoords2[0],texCoords2[1]);
+	
+	// mix between first and second textures
+    resultRGB = mix(col1, col2, mixval);
+    resultFlow = flowval;
+}

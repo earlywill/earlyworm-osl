@@ -1,0 +1,35 @@
+// converts two colors to complex IOR
+// from https://github.com/Autodesk/standard-surface/blob/master/reference/standard_surface.osl
+
+void ArtisticToConductorFresnel(color reflectivity, color edgetint, output color n, output color k)
+{
+  color r = clamp(reflectivity, color(0), color(0.99));
+  color g = edgetint;
+
+  color r_sqrt = sqrt(r);
+  color n_min = (1 - r) / (1 + r);
+  color n_max = (1 + r_sqrt) / (1 - r_sqrt);
+
+  n = mix(n_max, n_min, g);
+
+  color k2 = ((n + 1) * (n + 1) * r - (n - 1) * (n - 1)) / (1 - r);
+  k2 = max(k2, 0);
+  k = sqrt(k2);
+}
+
+shader ArtMetal
+[[
+    int rfm_nodeid = 2046,
+    string rfm_classification = "rendernode/RenderMan/pattern",
+    string help = "Artistic Metal Values."
+]]
+(
+	color reflectivity = 1.0,
+	color edgetint = 1.0,
+	output color resultIOR = 0,
+	output color resultComplex = 0)
+{
+    ArtisticToConductorFresnel(reflectivity, edgetint, resultIOR, resultComplex);
+}
+
+

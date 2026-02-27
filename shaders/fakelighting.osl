@@ -1,0 +1,33 @@
+color myspecular (normal Nn, vector Vn, vector Ln, float roughness)
+{
+    vector H = normalize ( normalize (Ln) + Vn);
+    float w = 0.18 * roughness;
+    return pow(max(0, dot (Nn, H)), 1/ roughness);
+}
+
+
+shader fakelighting
+[[
+    int rfm_nodeid = 140,
+    string rfm_classification = "rendernode/RenderMan/pattern",
+    string help = "Does fake diffuse and specular lighting."
+]]
+(
+    vector InLight = 0,
+    normal InNormal = 0,
+    vector InView = 0,
+    color InDiffuse = 0.18,
+    float DiffuseGamma = 1 [[ float min = 0.001, float max = 10 ]],
+    color InSpecular = 1,
+    float SpecularGamma = 1 [[ float min = 0.001, float max = 10 ]],
+    float Roughness = 0.01,
+    output color OutColour = 0
+    
+)
+{
+    
+    vector Vn = normalize(InView);
+    normal Nn = normalize(InNormal);
+    vector Ln = normalize(InLight);
+    OutColour = (pow(dot(Ln, Nn), 1/DiffuseGamma)  * InDiffuse) + (pow(myspecular(Nn, Vn, Ln, Roughness), 1/SpecularGamma)*InSpecular);
+}

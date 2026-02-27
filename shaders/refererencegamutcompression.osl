@@ -1,0 +1,111 @@
+// conversion of Academy Reference Gamut compression (RGC) from CTL to OSL
+// https://github.com/ampas/aces-dev/blob/dev/transforms/ctl/lmt/LMT.Academy.ReferenceGamutCompress.ctl
+
+// Calculate compressed distance
+float compress(float dist, float lim, float thr, float pwr)
+{
+    float comprDist;
+    float scl;
+    float nd;
+    float p;
+
+    if (dist < thr) {
+        comprDist = dist; // No compression below threshold
+    }
+    else {
+        // Calculate scale factor for y = 1 intersect
+        scl = (lim - thr) / pow(pow((1.0 - thr) / (lim - thr), -pwr) - 1.0, 1.0 / pwr);
+
+        // Normalize distance outside threshold by scale factor
+        nd = (dist - thr) / scl;
+        p = pow(nd, pwr);
+
+        comprDist = thr + scl * nd / (pow(1.0 + p, 1.0 / pwr)); // Compress
+    }
+
+    return comprDist;
+}
+
+float max_f3( float a[3])
+{
+  return max( a[0], max( a[1], a[2]));
+}
+
+shader
+referencegamutcompression (
+        int enable = 1,
+        color inputC = 0,
+        output color resultC = 0)
+{
+
+    if (enable > 0)
+    {
+        /* --- Gamut Compress Parameters --- */
+        // Distance from achromatic which will be compressed to the gamut boundary
+        // Values calculated to encompass the encoding gamuts of common digital cinema cameras
+        float LIM_CYAN =  1.147;
+        float LIM_MAGENTA = 1.264;
+        float LIM_YELLOW = 1.312;
+
+        // Percentage of the core gamut to protect
+        // Values calculated to protect all the colors of the ColorChecker Classic 24 as given by
+        // ISO 17321-1 and Ohta (1997)
+        float THR_CYAN = 0.815;
+        float THR_MAGENTA = 0.803;
+        float THR_YELLOW = 0.880;
+
+        // Aggressiveness of the compression curve
+        float PWR = 1.2;
+
+        // NOTE: The original code assumes input is ACES AP0
+        // I've commented out the ACES-to-ACEScg steps
+        // this assumes source inputs are in ACEScg already.
+        
+        // Source values - ACES AP0
+        //float ACES[3] = {rIn, gIn, bIn};
+
+        // Convert to ACEScg
+        //float linAP1[3] = mult_f3_f44(ACES, AP0_2_AP1_MAT);
+        float linAP1[3] = {inputC[0], inputC[1], inputC[2]};
+
+        // Achromatic axis
+        float ach = max_f3(linAP1);
+
+        // Distance from the achromatic axis for each color component aka inverse RGB ratios
+        float dist[3];
+        if (ach == 0.0) {
+            dist[0] = 0.0;
+            dist[1] = 0.0;
+            dist[2] = 0.0;
+        }
+        else {
+            dist[0] = (ach - linAP1[0]) / fabs(ach);
+            dist[1] = (ach - linAP1[1]) / fabs(ach);
+            dist[2] = (ach - linAP1[2]) / fabs(ach);
+        }
+
+        // Compress distance with parameterized shaper function
+        float comprDist[3] = {
+            compress(dist[0], LIM_CYAN, THR_CYAN, PWR),
+            compress(dist[1], LIM_MAGENTA, THR_MAGENTA, PWR),
+            compress(dist[2], LIM_YELLOW, THR_YELLOW, PWR)
+        };
+
+        // Recalculate RGB from compressed distance and achromatic
+        float comprLinAP1[3] = {
+            ach - comprDist[0] * fabs(ach),
+            ach - comprDist[1] * fabs(ach),
+            ach - comprDist[2] * fabs(ach)
+        };
+
+        // Convert back to ACES2065-1
+        //ACES = mult_f3_f44(comprLinAP1, AP1_2_AP0_MAT);
+        
+        resultC = color(comprLinAP1[0],comprLinAP1[1],comprLinAP1[2]);
+    }
+    else
+    {
+        resultC = inputC;
+    }
+
+}

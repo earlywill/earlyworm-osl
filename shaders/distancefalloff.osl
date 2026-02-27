@@ -1,0 +1,22 @@
+// designed to do density falloff based on distance
+// typically you'd feed this UVW coordinates from a volume.
+
+shader distancefalloff (
+color inputP = 1 [[ int lockgeom=0 ]],
+float scaleP = 1,
+point offsetP = 0,
+float dMin = 0,
+float dMax = 1,
+float dMult = 1,
+
+output float outputF = 1
+)
+{
+    float x=(inputP[0]-offsetP[0]);
+    float y=(inputP[1]-offsetP[1]);
+    float z=(inputP[2]-offsetP[2]);
+    float dist=x*x+y*y+z*z;
+    float D = smoothstep (dist, dMax, dMin);
+    D *= dMult;
+    outputF = D;
+}
